@@ -114,14 +114,13 @@ function fit(){
 }
 fit();document.fonts.ready.then(fit);
 if(document.fonts.load)document.fonts.load('500 40px Caveat').then(fit).catch(fit);
-var st=0,zoom='',lock=false,sc=document.getElementById('scene'),mq=window.matchMedia('(max-aspect-ratio: 1/1)');
+var st=0,lock=false,sc=document.getElementById('scene');
 var b1=document.getElementById('b1'),b2=document.getElementById('b2'),hint=document.getElementById('hint');
 function render(){
- var p=mq.matches;
- sc.className='scene s'+st+(zoom&&p&&st==1?' zoom-'+zoom:'');
+ sc.className='scene s'+st;
  document.getElementById('read').hidden=b2.hidden=st!=1;
  if(st==0){b1.textContent='Open card';hint.textContent='Tap or swipe left to open'}
- if(st==1){b1.textContent='‹ Front';b2.textContent='Back ›';hint.textContent=zoom?'Tap again to zoom out':p?'Tap either page to enlarge it':'Swipe left to close the card'}
+ if(st==1){b1.textContent='‹ Front';b2.textContent='Back ›';hint.textContent='Tap the left or right page, or swipe to turn'}
  if(st==2){b1.textContent='‹ Open card';hint.textContent='Tap or swipe right to reopen'}
 }
 let position=0, drag=null;
@@ -129,7 +128,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const book=sc.querySelector('.book'), leaves=[...sc.querySelectorAll('.leaf')];
 function paint(value){
  position=Math.max(0,Math.min(2,value));
- book.style.transform=zoom?'':'translateX('+((position-1)*50)+'%)';
+ book.style.transform='translateX('+((position-1)*50)+'%)';
  leaves.forEach((leaf,i)=>{
   const t=Math.max(0,Math.min(1,position-i));
   const lift=Math.sin(Math.PI*t);
@@ -151,17 +150,17 @@ function settle(target){
 }
 function go(n){
  if(lock||drag||n<0||n>2)return;
- zoom='';render();paint(st);settle(n);
+ settle(n);
 }
 b1.onclick=()=>go(st===0?1:st-1);
 b2.onclick=()=>go(2);
 sc.onpointerdown=e=>{
  if(lock||drag||!e.isPrimary||e.button!==0||!e.target.closest('.face'))return;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,right:!!e.target.closest('.lb')};
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,right:e.clientX>sc.getBoundingClientRect().left+sc.getBoundingClientRect().width/2};
  sc.setPointerCapture(e.pointerId);
 };
 sc.onpointermove=e=>{
- if(drag?.id!==e.pointerId||zoom||reduced.matches)return;
+ if(drag?.id!==e.pointerId||reduced.matches)return;
  const dx=drag.x-e.clientX;
  if(Math.abs(dx)>8||position!==st)paint(st+dx/(sc.offsetWidth*.45));
 };
@@ -172,9 +171,8 @@ sc.onpointerup=e=>{
  if(Math.hypot(dx,dy)<12){
   paint(st);
   if(st!==1)go(1);
-  else if(mq.matches){zoom=zoom?'':right?'msg':'photo';render();paint(st)}
   else go(right?2:0);
- }else if(Math.abs(dx)>Math.max(38,Math.abs(dy))){
+ }else if(Math.abs(dx)>Math.max(Math.min(38,sc.offsetWidth*.08),Math.abs(dy))){
   go(Math.max(0,Math.min(2,st+Math.sign(dx))));
  }else settle(st);
 };
@@ -186,7 +184,6 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowRight')go(st+1);
  if(e.key==='ArrowLeft')go(st-1);
 });
-mq.onchange=()=>{zoom='';render();paint(position)};
 render();paint(0);
 document.querySelector('.backup').remove();
 </script></body></html>
